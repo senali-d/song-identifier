@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Song identifier</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" type="module"></script>
+  </head>
+  <body>
+    <div class="player" aria-hidden="true">
+      <div class="record"><div class="label"></div></div>
+      <svg class="arm" viewBox="0 0 100 300">
+        <circle cx="70" cy="30" r="24" />
+        <path d="M70 30 V190 L42 262" />
+        <rect x="27" y="250" width="24" height="40" rx="5" transform="rotate(21 39 270)" />
+      </svg>
+    </div>
+    <main>
+      <h1>What song is this?</h1>
+      <p class="intro">Paste a video link, type the words you caught, or do both.</p>
+      <form id="form" novalidate>
+        <label for="url">Video link</label>
+        <input
+          id="url"
+          name="url"
+          type="url"
+          placeholder="https://www.youtube.com/watch?v=..."
+          aria-describedby="hint"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          autofocus
+        >
+        <p id="hint" class="hint">
+          Works with public videos up to 1 hour long, on YouTube and many other sites.
+        </p>
+        <label for="heard">Words you heard</label>
+        <input
+          id="heard"
+          name="heard"
+          type="text"
+          maxlength="200"
+          placeholder="සඳ එළියේ ඔබ එනතුරු"
+          aria-describedby="heard-hint"
+          autocomplete="off"
+          spellcheck="false"
+        >
+        <p id="heard-hint" class="hint">
+          Works without a link too. Use the song's own alphabet if you can, such as Sinhala
+          letters for a Sinhala song.
+        </p>
+        <button id="submit">Identify song</button>
+      </form>
+      <div id="result" aria-live="polite" aria-atomic="true"></div>
+    </main>
+  </body>
+</html>

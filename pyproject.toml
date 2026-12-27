@@ -1,0 +1,37 @@
+[project]
+name = "song-identifier"
+version = "0.1.0"
+description = "Paste a video URL, get the name of the song in it"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.169.0",
+    "httpx>=0.29.0",
+    "imageio-ffmpeg>=0.8.2",
+    "python-dotenv>=1.2.5",
+    "uvicorn>=0.58.0",
+    "yt-dlp[default]>=2026.12.12",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.2",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "N", "PT", "RUF", "S", "SIM", "UP", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
