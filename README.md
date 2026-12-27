@@ -9,7 +9,33 @@ You can also type words that you heard, with or without a link. The app searches
 caption when the sound gives no confirmed match. It suggests a song only when most results agree.
 Otherwise it lists ordinary YouTube results for your words. This search needs no key.
 
-## Run it
+## Start it with Docker
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+1. Open Docker Desktop and wait until it is running.
+2. In this folder, run:
+
+   ```bash
+   docker compose up -d
+   ```
+
+   The first time takes a few minutes, because it builds the app.
+3. Open <http://127.0.0.1:8000>.
+
+After that, the app starts whenever Docker does. To start Docker with your computer, open **Settings >
+General** in Docker Desktop and turn on **Start Docker Desktop when you sign in**.
+
+| To do this | Run |
+| --- | --- |
+| Stop the app. It stays stopped until you start it | `docker compose stop` |
+| Start it again | `docker compose up -d` |
+| Use a changed `.env` | `docker compose up -d --force-recreate` |
+| Use changed code or a new yt-dlp | `docker compose up -d --build` |
+| See what went wrong | `docker compose logs --tail 50` |
+| Use another port, such as 8010 | `PORT=8010 docker compose up -d` |
+
+## Start it without Docker
 
 You need [uv](https://docs.astral.sh/uv/). For YouTube you also need
 [Deno](https://deno.com) or [Node.js](https://nodejs.org). ffmpeg is included.
@@ -20,14 +46,16 @@ uv run uvicorn song_identifier.app:app
 
 Then open <http://127.0.0.1:8000>.
 
-### With Docker
+## If YouTube links stop working
+
+YouTube changes often, so the downloader, yt-dlp, probably needs an update:
 
 ```bash
-docker compose up -d
+uv lock --upgrade-package yt-dlp
+docker compose up -d --build
 ```
 
-The app then starts whenever Docker does. It reads `.env` when it starts. Set `PORT` to use another
-port than 8000. After you change the code or update yt-dlp, run `docker compose up -d --build`.
+Without Docker, run only the first command, then restart the app.
 
 ## Set your AudD token
 
@@ -68,5 +96,3 @@ uv run pytest
 uv run ruff check .
 uv run ruff format --check .
 ```
-
-If a video site stops working, update yt-dlp first: `uv lock --upgrade-package yt-dlp`.
