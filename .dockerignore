@@ -1,0 +1,7 @@
+# Only what the build needs, so that .env never gets into the image.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+**/__pycache__

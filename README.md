@@ -20,6 +20,15 @@ uv run uvicorn song_identifier.app:app
 
 Then open <http://127.0.0.1:8000>.
 
+### With Docker
+
+```bash
+docker compose up -d
+```
+
+The app then starts whenever Docker does. It reads `.env` when it starts. Set `PORT` to use another
+port than 8000. After you change the code or update yt-dlp, run `docker compose up -d --build`.
+
 ## Set your AudD token
 
 Without a token the app uses AudD's public `test` token, which allows about 10 requests a day.
@@ -27,7 +36,7 @@ Each video uses 1 to 3 requests. To use your own token:
 
 1. Get one at <https://dashboard.audd.io>.
 2. Copy `.env.example` to `.env` and set `AUDD_API_TOKEN`.
-3. Restart the app.
+3. Restart the app. With Docker, run `docker compose up -d --force-recreate`.
 
 ## Lyrics
 
