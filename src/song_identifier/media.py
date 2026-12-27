@@ -7,7 +7,7 @@ import socket
 import subprocess
 import time
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -36,6 +36,15 @@ class Download:
     uploader: str | None
 
 
+@dataclass(frozen=True)
+class Video:
+    title: str
+    uploader: str | None = None
+    duration: float | None = None
+    captions: dict[str, str] = field(default_factory=dict)
+    automatic_captions: dict[str, str] = field(default_factory=dict)
+
+
 def download_audio(url: str, directory: Path) -> Download:
     _reject_unsafe_url(url)
     try:
@@ -50,6 +59,36 @@ def download_audio(url: str, directory: Path) -> Download:
         title=info["title"],
         uploader=info.get("uploader"),
     )
+
+
+def read_video(url: str) -> Video:
+    """Read a video's details and where its captions are, without downloading it."""
+    _reject_unsafe_url(url)
+    try:
+        with yt_dlp.YoutubeDL(_ytdlp_options(Path())) as ydl:
+            info = ydl.extract_info(url, download=False)
+    except YoutubeDLError as error:
+        raise IdentifyError(_classify(error)) from error
+    if info.get("_type", "video") != "video":
+        raise IdentifyError(ErrorCode.NOT_SINGLE_VIDEO)
+    automatic = _caption_urls(info.get("automatic_captions"))
+    return Video(
+        title=info["title"],
+        uploader=info.get("uploader"),
+        duration=info.get("duration"),
+        captions=_caption_urls(info.get("subtitles")),
+        # The others are machine translations of this one.
+        automatic_captions={k: url for k, url in automatic.items() if k.endswith("-orig")},
+    )
+
+
+def _caption_urls(captions: dict[str, list[dict[str, Any]]] | None) -> dict[str, str]:
+    return {
+        language: track["url"]
+        for language, tracks in (captions or {}).items()
+        for track in tracks
+        if track.get("ext") == "json3"
+    }
 
 
 def cut_samples(media: Path) -> Iterator[bytes]:

@@ -55,8 +55,14 @@ class Audd:
     def __init__(self) -> None:
         self.replies: list[httpx.Response | Exception] = []
         self.requests: list[httpx.Request] = []
+        self.lyrics: dict[str, httpx.Response] = {}
+        self.captions: dict[str, httpx.Response] = {}
 
     def handle(self, request: httpx.Request) -> httpx.Response:
+        if request.url.host == "lrclib.net":
+            return self.lyrics.get(request.url.params["q"], httpx.Response(200, json=[]))
+        if request.url.host == "captions.example":
+            return self.captions[request.url.path]
         if request.url.host == "www.youtube.com":
             return httpx.Response(200, json={"author_name": "Yodruk Salakjai - Topic"})
         self.requests.append(request)
@@ -108,7 +114,7 @@ def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[VideoSite]
             titles = site.search_results.get(key, [])
             return {
                 "entries": [
-                    {"id": f"id{i}", "title": title, "channel": "Some channel"}
+                    {"id": f"id{i}" if music else title, "title": title, "channel": "Some channel"}
                     for i, title in enumerate(titles)
                 ]
             }

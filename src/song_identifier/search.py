@@ -5,6 +5,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from enum import StrEnum
+from itertools import zip_longest
 from typing import Any
 from urllib.parse import quote
 
@@ -13,12 +14,14 @@ import yt_dlp
 from yt_dlp.utils import YoutubeDLError
 
 from .recognition import song_name
+from .thai import to_thai
 
 logger = logging.getLogger(__name__)
 
 SONG_RESULTS = 5
 AGREEING_RESULTS = 3
 VIDEO_RESULTS = 3
+THAI = re.compile(r"[\u0e01-\u0e4e]")
 EMOJI = "\U0001f000-\U0001faff\u2600-\u27bf"
 
 
@@ -55,7 +58,23 @@ def suggest_song(words: str, source: Source, client: httpx.Client) -> Suggestion
 
 
 def suggest_videos(words: str) -> list[Suggestion]:
-    """Return ordinary video results. They tolerate misheard words but can be unrelated."""
+    """Return ordinary video results. They tolerate misheard words but can be unrelated.
+
+    YouTube understands most languages typed by ear in English letters, but not Thai. Then it
+    finds too little, or Thai videos that do not fit, so the words are searched in Thai as well.
+    """
+    videos = _videos(words)
+    if len(videos) == VIDEO_RESULTS and not any(THAI.search(video.title) for video in videos):
+        return videos
+    thai = to_thai(words)
+    if not thai:
+        return videos
+    # The added word means "song".
+    turns = zip_longest(_videos(f"{thai} เพลง"), videos)
+    return list({video.link: video for turn in turns for video in turn if video}.values())
+
+
+def _videos(words: str) -> list[Suggestion]:
     return [
         Suggestion(
             result["title"],

@@ -21,8 +21,9 @@ class ErrorCode(Enum):
     NO_MATCH = 404, "No song was recognized in this video."
     WORDS_NOT_FOUND = (
         404,
-        "No song was found for these words. Try the song's own alphabet, or a different line.",
+        "No song was found for these words. Try more words, or a different line.",
     )
+    LYRICS_FAILED = 502, "The lyrics service is busy. Try again in a minute."
     PROVIDER_LIMIT = (
         503,
         "The music recognition service refused the request because its API token is invalid or "

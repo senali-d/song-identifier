@@ -29,13 +29,20 @@ Each video uses 1 to 3 requests. To use your own token:
 2. Copy `.env.example` to `.env` and set `AUDD_API_TOKEN`.
 3. Restart the app.
 
+## Lyrics
+
+"Get lyrics" finds the lyrics of the song in a linked video, from [LRCLIB](https://lrclib.net) or the
+video's captions, and writes them in English letters too. The meaning in English is shown when the
+video has English captions. Lyrics are copyrighted, so get permission before you show them publicly.
+
 ## Limits
 
 - Videos must be public, on a site that yt-dlp supports, and up to 1 hour long. Some sites need a
   login, which the app does not support.
 - Playlists and live streams are not supported.
 - The sound match recognizes released recordings, not humming or live singing. For those, type words
-  you heard, in the song's own alphabet. Thai words in English letters are usually not found.
+  you heard, in any language. English letters work too: YouTube understands most languages typed by ear, and
+  the app turns Thai sounds into Thai script itself.
 - A match that neither the video's title nor a second sample supports is shown as a possible match,
   because AudD can return a remix or parody instead of the original.
 - A song is found only if it plays during one of the samples. For most videos, these start at about

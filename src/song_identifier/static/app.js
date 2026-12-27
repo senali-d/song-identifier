@@ -2,49 +2,65 @@ const form = document.querySelector("#form");
 const input = document.querySelector("#url");
 const heard = document.querySelector("#heard");
 const button = document.querySelector("#submit");
+const lyricsButton = document.querySelector("#lyrics");
 const result = document.querySelector("#result");
 
-form.addEventListener("submit", async (event) => {
+form.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (button.disabled) return;
+  const request = { url: input.value.trim() || null, heard: heard.value.trim() };
+  run(button, request.url ? loadingView() : searchingView("Searching for your words"), () =>
+    post("/api/identify", request, resultView),
+  );
+});
 
-  const buttonHadFocus = document.activeElement === button;
-  button.disabled = true;
+lyricsButton.addEventListener("click", () => {
+  const url = input.value.trim();
+  if (!url) {
+    showResult(errorView("Paste a video link to get its lyrics."));
+    return;
+  }
+  run(lyricsButton, searchingView("Looking for the lyrics"), () => post("/api/lyrics", { url }, lyricsView));
+});
+
+async function run(pressed, waitingView, work) {
+  if (button.disabled) return;
+  const hadFocus = document.activeElement === pressed;
+  button.disabled = lyricsButton.disabled = true;
   document.body.dataset.state = "listening";
-  showResult(input.value.trim() ? loadingView() : searchingView());
-  showResult(await identify(input.value.trim(), heard.value.trim()));
-  button.disabled = false;
+  showResult(waitingView);
+  showResult(await work());
+  button.disabled = lyricsButton.disabled = false;
   document.body.dataset.state = "done";
   // Disabling a focused button drops the focus, which strands keyboard users.
-  if (buttonHadFocus && document.activeElement === document.body) button.focus();
-});
+  if (hadFocus && document.activeElement === document.body) pressed.focus();
+}
 
 function showResult(view) {
   result.replaceChildren(view);
   result.scrollIntoView({ block: "nearest" });
 }
 
-async function identify(url, heard) {
+async function post(path, request, view) {
   let response;
   try {
-    response = await fetch("/api/identify", {
+    response = await fetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: url || null, heard }),
+      body: JSON.stringify(request),
     });
   } catch {
     return errorView("The server could not be reached. Check that the app is running.");
   }
   try {
     const body = await response.json();
-    return response.ok ? resultView(body) : errorView(body.error.message);
+    return response.ok ? view(body) : errorView(body.error.message);
   } catch {
     return errorView("Something went wrong on the server. Try again in a moment.");
   }
 }
 
-function searchingView() {
-  return element("p", { className: "strong" }, "Searching for your words");
+function searchingView(message) {
+  return element("p", { className: "strong" }, message);
 }
 
 function loadingView() {
@@ -105,6 +121,7 @@ function suggestionsView(suggestions) {
               ? element("a", { href: link, target: "_blank", rel: "noopener noreferrer" }, title)
               : element("span", {}, title),
             ...(artist ? [element("p", { className: "muted" }, credit(artist, source))] : []),
+            lyricsOpener({ url: link }),
           ),
         ),
       ),
@@ -142,10 +159,75 @@ function songView(song, confirmed, videoTitle) {
       : element("p", { className: "artist muted" }, "Artist not identified"),
     element("dl", {}, ...details.flatMap(([term, value]) => [element("dt", {}, term), element("dd", {}, value)])),
   );
+  view.append(lyricsOpener({ title: song.title, artist: song.artist ?? "" }));
   if (song.link && isWebLink(song.link)) {
     view.append(element("a", { href: song.link, target: "_blank", rel: "noopener noreferrer" }, "Open song page"));
   }
   return view;
+}
+
+/** A button that adds the lyrics under its song. After an error it stays, to try again. */
+function lyricsOpener(request) {
+  const opener = element("button", { type: "button", className: "small" }, "Show lyrics");
+  opener.addEventListener("click", async () => {
+    opener.disabled = true;
+    opener.textContent = "Looking for the lyrics";
+    const song = opener.closest("li, .song");
+    song.querySelector(".error")?.remove();
+    const view = await post("/api/lyrics", request, lyricsView);
+    song.append(view);
+    if (view.classList.contains("error")) {
+      opener.disabled = false;
+      opener.textContent = "Show lyrics";
+    } else {
+      opener.remove();
+    }
+  });
+  return opener;
+}
+
+const LYRICS_SOURCES = {
+  lrclib: "Lyrics from LRCLIB",
+  captions: "From the video's captions",
+  automatic_captions: "Automatic captions, may be wrong",
+};
+
+function lyricsView({ title, artist, source, lines, english_letters: letters, meaning }) {
+  const name = artist && !title.includes(artist) ? `${title} - ${artist}` : title;
+  const view = element("section", { className: "lyrics" }, element("h3", {}, name));
+  if (!source) {
+    const search = `https://www.google.com/search?q=${encodeURIComponent(`${title} lyrics`)}`;
+    view.append(element("p", {}, "No lyrics found for this song."), outsideLink(search, "Search Google for the lyrics"));
+    return view;
+  }
+  view.append(element("p", { className: "muted" }, LYRICS_SOURCES[source]));
+  if (lines.length) view.append(lineList(lines, letters));
+  if (meaning) {
+    view.append(element("h4", {}, "Meaning in English, from the video's captions"), lineList(meaning));
+  } else if (letters) {
+    // Repeated lines are left out because the address has a length limit.
+    const text = [...new Set(lines)].join("\n").slice(0, 1200);
+    const translate = `https://translate.google.com/?sl=auto&tl=en&op=translate&text=${encodeURIComponent(text)}`;
+    view.append(outsideLink(translate, "See the meaning in Google Translate"));
+  }
+  return view;
+}
+
+/** English letters lead when there are some, with the original line under each. */
+function lineList(lines, letters) {
+  return element(
+    "ol",
+    {},
+    ...lines.map((line, i) =>
+      letters?.[i]
+        ? element("li", {}, letters[i], element("span", { className: "muted" }, line))
+        : element("li", {}, line),
+    ),
+  );
+}
+
+function outsideLink(href, text) {
+  return element("a", { href, target: "_blank", rel: "noopener noreferrer" }, text);
 }
 
 function isWebLink(link) {

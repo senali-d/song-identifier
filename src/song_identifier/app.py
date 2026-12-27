@@ -14,7 +14,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, HttpUrl
 
 from .errors import ErrorCode, IdentifyError
-from .media import cut_samples, download_audio
+from .lyrics import Lyrics, find_lyrics
+from .media import Video, cut_samples, download_audio, read_video
 from .recognition import Song, find_song
 from .search import Source, Suggestion, caption_words, suggest_song, suggest_videos
 
@@ -97,6 +98,23 @@ def _identify_video(url: str, heard: str, client: httpx.Client) -> Identificatio
 def _suggest(words: str, source: Source, client: httpx.Client) -> list[Suggestion]:
     suggestion = suggest_song(words, source, client) if words else None
     return [suggestion] if suggestion else []
+
+
+class LyricsRequest(BaseModel):
+    """A video, or a song whose name is already known."""
+
+    url: HttpUrl | None = None
+    title: str = ""
+    artist: str = ""
+
+
+@app.post("/api/lyrics")
+def lyrics(request: LyricsRequest, client: Annotated[httpx.Client, Depends(http_client)]) -> Lyrics:
+    if request.url:
+        return find_lyrics(read_video(str(request.url)), client)
+    if not request.title:
+        raise IdentifyError(ErrorCode.INVALID_URL)
+    return find_lyrics(Video(f"{request.artist} - {request.title}"), client)
 
 
 @app.exception_handler(IdentifyError)

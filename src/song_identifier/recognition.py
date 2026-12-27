@@ -66,7 +66,7 @@ def find_song(
 
 def _best_match(songs: list[Song], clues: list[str]) -> Match:
     votes = Counter(song_name(song.title) for song in songs)
-    clue_words = [f" {_words(clue)} " for clue in clues]
+    clue_words = [f" {words_of(clue)} " for clue in clues]
 
     def named_in_a_clue(song: Song) -> bool:
         return any(f" {song_name(song.title)} " in words for words in clue_words)
@@ -86,10 +86,10 @@ def _best_match(songs: list[Song], clues: list[str]) -> Match:
 def song_name(title: str) -> str:
     """Return the title's words without a version note, such as "(2022 Remaster)"."""
     version_note = r"(?<=\S)\s*[(\[].*?[)\]]|\s+-\s+[^-]*\bremaster(ed)?\b.*"
-    return _words(re.sub(version_note, "", title, flags=re.IGNORECASE))
+    return words_of(re.sub(version_note, "", title, flags=re.IGNORECASE))
 
 
-def _words(text: str) -> str:
+def words_of(text: str) -> str:
     return " ".join(re.sub(r"[^\w\s]", "", text.casefold()).split()) or text.casefold()
 
 

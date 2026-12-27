@@ -325,6 +325,35 @@ def test_words_work_without_a_link(client: TestClient, site: VideoSite, audd: Au
     assert audd.requests == []
 
 
+@pytest.mark.parametrize(
+    ("typed", "thai"),
+    [
+        ("sam sip siyen suwai", "สาม สิบ สวย"),
+        ("sam sip tammai yang suay", "สาม สิบ ทำไม ยัง สวย"),
+        ("mai rak ter ja rak krai", "ไม่ รัก เธอ จะ รัก ใคร"),
+    ],
+)
+@pytest.mark.parametrize("first_results", [[], ["เพลงอื่น", "Other", "Another"]])
+def test_thai_typed_by_ear_is_searched_in_thai(
+    client: TestClient, site: VideoSite, typed: str, thai: str, first_results: list[str]
+) -> None:
+    site.search_results[f"videos: {typed}"] = first_results
+    site.search_results[f"videos: {thai} เพลง"] = ["Found in Thai"]
+
+    body = client.post("/api/identify", json={"heard": typed}).json()
+
+    assert [s["title"] for s in body["suggestions"]] == ["Found in Thai", *first_results]
+
+
+def test_other_languages_are_not_searched_in_thai(client: TestClient, site: VideoSite) -> None:
+    site.search_results["videos: sam sip"] = ["Song", "Lied", "Cancion"]
+    site.search_results["videos: สาม สิบ เพลง"] = ["Found in Thai"]
+
+    body = client.post("/api/identify", json={"heard": "sam sip"}).json()
+
+    assert [s["title"] for s in body["suggestions"]] == ["Song", "Lied", "Cancion"]
+
+
 def test_words_that_find_nothing(client: TestClient) -> None:
     response = client.post("/api/identify", json={"url": None, "heard": "zzz"})
 
